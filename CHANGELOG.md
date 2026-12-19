@@ -2,6 +2,13 @@
 
 > 内部技能标识：`kb-bootstrap`（目录名与触发词不变）
 
+## v1.0.2 — 2026-12-19（YAML 解析修复）
+
+- 修复技能市场上传解析失败：`description_en` 中的 `Triggers: ` 为 ASCII 冒号+空格，YAML plain scalar 误判为 mapping 分隔符（平台报 `yaml: line 6: mapping values are not allowed`）
+- 全部长文本 frontmatter 字段改用单引号包裹：`display_name` / `display_name_en` / `description` / `description_zh` / `description_en`
+- 已用 `yaml.safe_load` 实测：SKILL.md 与三件套 frontmatter 全部解析通过
+- 功能与流程无变化；仅修复提交格式
+
 ## v1.0.1 — 2026-12-19（技能市场适配版）
 
 - SKILL.md frontmatter 补齐官方市场必填字段：`display_name` / `display_name_en` / `description_zh` / `description_en` / `examples_zh` / `examples_en` / `author`，`version` 改为无引号 `1.0.1`

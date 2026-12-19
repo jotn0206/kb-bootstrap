@@ -1,10 +1,10 @@
 ---
 name: kb-bootstrap
-display_name: 小小冰 · 知识库搭建器
-display_name_en: KB Bootstrap
-description: 从零搭建「私人知识库 + 内容系统」并跑通首篇产出。执行 P0 分级环境检查、P1 信息采集、P2 三层骨架生成、P3 指令测试、P4 五大工作流分级验证、P5 首篇投递验收。触发词："搭建知识库""从零建库""一键生成知识库""初始化知识库""kb-setup""小小冰搭建器"。日常录入与写稿请用 knowledge-base-dual-engine 技能。
-description_zh: 面向内容创作者的知识库一键搭建器：零依赖先跑通搭库→写稿→成稿，Obsidian / Web Clipper / 外部技能缺失不阻塞；交付标准是发出第一篇（公众号草稿箱 / 小红书 / 本地发布包任一即可）。
-description_en: A knowledge-base bootstrap skill for content creators. Build a personal wiki and content system from scratch, then ship the first piece. Core path needs no extra dependencies; optional tools degrade gracefully. Triggers: bootstrap knowledge base, set up a wiki from scratch, kb-setup.
+display_name: '小小冰 · 知识库搭建器'
+display_name_en: 'KB Bootstrap'
+description: '从零搭建「私人知识库 + 内容系统」并跑通首篇产出。执行 P0 分级环境检查、P1 信息采集、P2 三层骨架生成、P3 指令测试、P4 五大工作流分级验证、P5 首篇投递验收。触发词："搭建知识库""从零建库""一键生成知识库""初始化知识库""kb-setup""小小冰搭建器"。日常录入与写稿请用 knowledge-base-dual-engine 技能。'
+description_zh: '面向内容创作者的知识库一键搭建器：零依赖先跑通搭库→写稿→成稿，Obsidian / Web Clipper / 外部技能缺失不阻塞；交付标准是发出第一篇（公众号草稿箱 / 小红书 / 本地发布包任一即可）。'
+description_en: 'A knowledge-base bootstrap skill for content creators. Build a personal wiki and content system from scratch, then ship the first piece. Core path needs no extra dependencies; optional tools degrade gracefully. Triggers: bootstrap knowledge base, set up a wiki from scratch, kb-setup.'
 examples_zh:
 - "搭建知识库"
 - "从零建库，我是做公众号的"
@@ -13,7 +13,7 @@ examples_en:
 - "Bootstrap my knowledge base"
 - "Set up a personal wiki from scratch"
 - "Generate a knowledge base and publish my first piece"
-version: 1.0.1
+version: 1.0.2
 author: 小小冰知识库
 agent_created: true
 product_name: "小小冰 · 知识库搭建器"
@@ -227,7 +227,7 @@ product_name: "小小冰 · 知识库搭建器"
 
 **无图像识别能力时**：图片 QA 以「HTML 源文字 = 图上文字」+ 用户人眼终审为准。
 
-## 配套文件（v1.0.1 已随包分发）
+## 配套文件（v1.0.2 已随包分发）
 
 > 以下文件已随技能一起分发，**无需另行获取**。P2 阶段 AI 仍会按用户身份填充/改写模板内容，但文件本身随包在位。
 
@@ -235,7 +235,7 @@ product_name: "小小冰 · 知识库搭建器"
 - `10-信息采集表.md` —— P1 输入，用户提前填可省对话轮次
 - `11-验收测试清单.md` —— P3/P5 依据，含测试用例与验收标准
 - `setup/install.py` —— 一键安装器：依赖检测 + 初始库目录生成 + 模板落地（用户确认后运行，缺依赖只报告不强制装）
-- `CHANGELOG.md` —— 版本演进记录（当前 v1.0.1）
+- `CHANGELOG.md` —— 版本演进记录（当前 v1.0.2）
 - `README.md` —— 面向用户的 5 分钟启动指南
 
 ## 与日常运营技能的分工
