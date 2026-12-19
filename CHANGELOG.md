@@ -2,6 +2,13 @@
 
 > 内部技能标识：`kb-bootstrap`（目录名与触发词不变）
 
+## v1.0.1 — 2026-12-19（技能市场适配版）
+
+- SKILL.md frontmatter 补齐官方市场必填字段：`display_name` / `display_name_en` / `description_zh` / `description_en` / `examples_zh` / `examples_en` / `author`，`version` 改为无引号 `1.0.1`
+- 新增中英文展示名、简介与 3 条示例问法（市场详情页「试试这样用」）
+- 包内全部文件版本号同步至 1.0.1（三件套、安装器、README）
+- 功能与流程无变化；仅适配 WorkBuddy 技能市场提交规范
+
 ## v1.0.0 — 2026-12-19（产品化首版）
 
 **定位**：从"能跑的技能"升级为"面向内容创作者的搭建产品"。
