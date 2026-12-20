@@ -1,29 +1,32 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-小小冰 · 知识库搭建器 —— 一键安装器 v1.0.2
-用途：依赖检测 + 初始库目录生成 + 模板落地。
-纪律（共识 Q5/Q6）：
+小小冰 · 知识库搭建器 —— 一键安装器 v1.0.3
+用途：依赖检测 + 生成「开箱可用的初始库」（目录 + 模板 + 示例内容 + 首篇草稿骨架）。
+纪律（共识 Q5/Q6 + v1.0.3 合理默认）：
   - 只读检测依赖，不强制安装任何系统级软件；
   - 缺依赖只报告 + 给官方指引，不阻塞 L0 核心链路；
-  - 不做任何对外发布、删文件、装系统软件动作（这三类需用户单独确认）。
+  - 不做任何对外发布、删文件、装系统软件动作（这三类需用户单独确认）；
+  - v1.0.3「合理默认」：预置示例内容均带【示例·请覆盖】标记，
+    且明确标注「不得直接对外发布」，用户填 3 项即可覆盖，事后确认。
 用法：
-  python install.py <目标根目录> [--force]
+  python install.py <目标根目录> [--force] [--profile 创作者|通用]
+  python install.py <目标根目录> --detect-only
 示例：
   python install.py D:/my-wiki
+  python install.py D:/my-wiki --profile 创作者
 """
+VERSION = "1.0.3"
 
 import os
 import sys
 import shutil
 import argparse
 
-VERSION = "1.0.2"
-
 # ---------- 依赖检测（只读，不安装） ----------
 
-def check_opencv():
-    """检测 python 版本（L0，AI 引擎由宿主提供，此处仅报告运行时）"""
+def check_python():
+    """L0：报告运行时，AI 引擎由宿主提供"""
     return True, "Python " + sys.version.split()[0]
 
 def check_obsidian():
@@ -68,12 +71,12 @@ def check_skills():
     return present, missing
 
 def run_detect():
-    print("=" * 60)
+    print("=" * 64)
     print("  依赖检测（只读，不安装任何软件）  ·  v" + VERSION)
-    print("=" * 60)
+    print("=" * 64)
     rows = []
     for label, level, fn in [
-        ("Python 运行时", "L0", check_opencv),
+        ("Python 运行时", "L0", check_python),
         ("Obsidian", "L1", check_obsidian),
         ("浏览器 (Edge/Chrome)", "L1", check_browser),
     ]:
@@ -86,7 +89,7 @@ def run_detect():
     print("  [L1] {0:24}      {1}".format("缺失技能", ", ".join(missing) or "无"))
     if missing:
         print("       -> 缺失技能为 L1 增强依赖，不阻塞核心链路。请到官方技能市场按名安装，勿用非官方仓库。")
-    print("-" * 60)
+    print("-" * 64)
     return True
 
 # ---------- 目录与模板生成 ----------
@@ -122,6 +125,7 @@ AGENTS_TEMPLATE = """# AGENTS.md（由 kb-bootstrap 生成，按身份档案定�
 
 ## 铁律
 1. 01_raw 只读；2. 结论可溯源；3. 不确定即标注；4. 不编造；5. 更新索引；6. 操作追加 log；7. 不隐藏冲突。
+8. **示例隔离**：凡标【示例·请覆盖】的内容不得直接对外发布，须先替换为用户真实信息。
 
 ## 命令
 `/ingest` 摄入 ｜ `/lint` 体检 ｜ `/newpost` 取料成稿 ｜ `/query` 查询 ｜ `/选题发现` 选题。
@@ -152,22 +156,214 @@ STYLE_TEMPLATE = """# 写作风格规范（按身份档案定制）
 每篇产出强制打 `分支A` 或 `分支B` 标签。
 """
 
+# ---------- v1.0.3 新增：示例内容（合理默认，带显式覆盖标记） ----------
+
+SAMPLE_MARK = "【示例·请覆盖】"
+
+IDENTITY_SAMPLE = """---
+title: "身份档案"
+type: config
+status: draft
+sample: true
+updated: AUTO_DATE
+---
+
+# 身份档案
+
+> {mark} 这是一份**默认画像**，用来让你开箱即可开始；请在 3 个必填项上替换成你自己的信息。
+> 未完成覆盖前，本档案**不得作为对外发布的事实依据**。
+
+## 必填 3 项（请覆盖）
+
+| 项 | 默认值 | 你的真实信息 |
+|---|---|---|
+| 内容渠道 | 公众号（可改为小红书/本地） | ＿＿ |
+| 领域方向 | 知识库管理与 AI 工作流 | ＿＿ |
+| 你的边界 | 不承诺效果、不编造数据、不留联系方式 | ＿＿ |
+
+## 可选默认（可改可删）
+
+- 职业与岗位：{mark} 内容创作者 / 知识工作者
+- 行业或地域：{mark} 未指定（不影响搭建）
+- 日常产出：{mark} 教程 / 复盘 / 方法清单
+- 想沉淀领域：{mark} 工作 · 学习（未建投资目录）
+- 脱敏场景：{mark} 无特殊限制
+- 语气偏好：{mark} 对内平实准确，对外口语有观点
+
+## 覆盖范围提示
+- 你只需改「必填 3 项」，其余默认在 P2 会被 AI 当作**待确认假设**处理，不会当成事实写进对外稿。
+- 想整份重填：把本文件删掉，重新说「搭建知识库」并走 P1 问答。
+""".format(mark=SAMPLE_MARK, AUTO_DATE="__DATE__")
+
+PUBLIC_SAMPLE = """---
+title: "公众号档案"
+type: config
+status: draft
+sample: true
+updated: AUTO_DATE
+---
+
+# 公众号档案
+
+> {mark} 默认内容系统画像，供你开箱试跑；对外发布前须替换为真实账号信息。
+
+## 必填 3 项（请覆盖）
+
+| 项 | 默认值 | 你的真实信息 |
+|---|---|---|
+| 号名 | （未填写 → 发布走本地发布包） | ＿＿ |
+| 一句话定位 | 分享知识库管理与工作流实操 | ＿＿ |
+| 目标受众 | 想搭建个人知识库的内容创作者 | ＿＿ |
+
+## 可选默认（可改可删）
+
+- 内容形态：{mark} 长文教程 + 方法清单
+- 更新节奏：{mark} 每周 1 篇
+- 内容支柱：{mark} ① 知识库搭建 ② 工作流 ③ 工具评测
+- 调性：{mark} 第一人称实战、可复刻、不端着
+- 禁用内容：{mark} 不承诺涨粉/收益、不留微信二维码
+
+## 与个人库的隔离
+个人库随手笔记默认**不进**公众号库；需要对外时须显式标注来源卡并经你确认。
+""".format(mark=SAMPLE_MARK, AUTO_DATE="__DATE__")
+
+SAMPLE_SOURCE = """---
+title: "{mark} 示例：一条可编译的原始素材"
+type: raw
+status: draft
+sample: true
+sources: ["本地示例文件（非真实来源）"]
+raw: "01_raw/_inbox/示例-原始素材.md"
+---
+
+# {mark} 一条可编译的原始素材
+
+> 这是安装器预置的**示例素材**，用途：让 P3 `/ingest` 指令有真实文件可测，解除"冷启动没有素材"的死循环。
+> 它不是事实来源，编译出的卡片同样带示例标记。你可以直接删掉本文件，换成自己的素材。
+
+一段关于知识库的观察：很多人把知识库当成文件夹，于是拼命分类，却从不在写东西时回来取用。
+判断一个知识库是否活着，不看它存了多少，而看它能否在你需要的时候给出可用的素材。
+
+—— 示例文本，非引用、非真实作者。
+""".format(mark=SAMPLE_MARK)
+
+SAMPLE_CARD = """---
+title: "{mark} 知识库活着的判据"
+type: concept
+category: 示例
+status: draft
+sample: true
+lead: "知识库的价值不看存了多少，看能不能在写东西时取出来用。"
+tags: [知识库, 示例, 摄入]
+sources: ["01_raw/_inbox/示例-原始素材.md"]
+raw: "01_raw/_inbox/示例-原始素材.md"
+---
+
+# {mark} 知识库活着的判据
+
+> 本卡由安装器预置，演示 `/ingest` 编译后的卡片长什么样。带示例标记，**不得对外发布**。
+
+## 先给答案
+判断知识库是否活着，看它能否在需要时提供可用素材，而不是看分类有多整齐。
+
+## 要点
+- 只分类不取用 = 数字仓库，不是知识库。
+- 摄入 → 编译 → 取料 → 回填 的循环跑起来，库才生长。
+
+## 来源
+- 原始素材：`01_raw/_inbox/示例-原始素材.md`（示例文件，非真实来源）
+
+## 待确认
+- 你的真实场景里，取料的最高频场景是什么？（P1 后可补）
+""".format(mark=SAMPLE_MARK)
+
+FIRST_DRAFT_SKELETON = """---
+title: "{mark} 我的第一篇：把一份素材变成一张卡"
+type: article
+status: draft
+sample: true
+lead: "拿到知识库后，第一件事不是继续分类，而是把一份素材真正编译成一张能用的卡。"
+tags: [教程, 首篇, 示例]
+sources: ["02_wiki/个人库/03-学习/示例-知识库活着的判据.md"]
+raw: "01_raw/_inbox/示例-原始素材.md"
+---
+
+# {mark} 我的第一篇：把一份素材变成一张卡
+
+> 这是**首篇草稿骨架**，让你坐下就能改，而不是坐下先填表。
+> 骨架里的观点基于示例素材，发布前必须替换成你自己的真实经历与素材。
+
+## 一句话论点（请改成你的真实观点）
+知识库的价值不在存了多少，在于能不能取出来用。
+
+## 三段结构骨架
+
+1. **一个具体场景**：你最近一次找不到资料，是什么时候？（填入你的真实经历）
+2. **一个反常识判断**：分类整齐 ≠ 知识库有用。（用你自己的话说）
+3. **一个可复刻动作**：拿一份素材，走一遍「摄入 → 编译 → 取料」。（写出你实际用的命令）
+
+## 待替换清单（发布前逐项确认）
+
+- [ ] 把示例观点换成你的真实经历
+- [ ] 把示例素材换成你的真实素材
+- [ ] 确认档案里「必填 3 项」已覆盖
+- [ ] 跑一遍 P3 的三个指令测试
+- [ ] 选择投递渠道（公众号草稿箱 / 小红书 / 本地发布包）
+
+## 发布纪律
+删除本文件顶部所有【示例·请覆盖】标记后再对外；未确认的字段一律不写进对外稿。
+""".format(mark=SAMPLE_MARK)
+
+ONBOARD = """# 你的知识库已经可用了 —— 从这 3 件事开始
+
+安装器已经帮你建好目录、模板和一份**可以直接改的示例内容**。你不需要先填 17 项表格。
+
+## 现在只做 3 件事
+
+1. **打开 `00-配置/身份档案.md`**，把「必填 3 项」换成你自己的（内容渠道 / 领域方向 / 你的边界）。
+2. **打开 `00-配置/公众号档案.md`**，同样覆盖「必填 3 项」。
+3. **打开 `03_output/首篇草稿骨架.md`**，按里面的「待替换清单」改成你的真实经历。
+
+## 想先试试效果？
+
+- 示例素材在 `01_raw/_inbox/示例-原始素材.md`，示例卡片在 `02_wiki/个人库/03-学习/示例-知识库活着的判据.md`。
+- 直接对 AI 说：`把示例素材编译成一张卡` —— 这就是 P3 的 `/ingest` 测试。
+- 说 `检查一下知识库` —— 这是 `/lint` 体检（AI 会先人为埋 3 个问题来验证）。
+
+## 一条红线
+
+凡带【示例·请覆盖】标记的内容，**不得直接对外发布**。发布前必须替换为你的真实信息。
+其余可选默认会被 AI 当作"待确认假设"，不会当成事实写进对外稿。
+
+## 下一步
+
+覆盖完 3 项后，对 AI 说：`按 P3 跑指令测试` → `按 P5 投递我的第一篇`。
+""".format(mark=SAMPLE_MARK)
+
+# ---------- 生成逻辑 ----------
+
 def write_if_absent(path, content, force=False):
     if os.path.exists(path) and not force:
         print("  [SKIP] 已存在：" + os.path.relpath(path, ROOT))
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    if content == "__DATE__":
+        return
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
     print("  [NEW ] " + os.path.relpath(path, ROOT))
 
-def build(root, force=False):
+def build(root, force=False, profile="创作者"):
     global ROOT
     ROOT = root
+    import datetime
+    today = datetime.date.today().isoformat()
+    def dated(s):
+        return s.replace("__DATE__", today)
     os.makedirs(root, exist_ok=True)
-    print("=" * 60)
-    print("  生成初始库：" + root)
-    print("=" * 60)
+    print("=" * 64)
+    print("  生成可用初始库：" + root + "  (profile=" + profile + ")")
+    print("=" * 64)
     for d in DIRS:
         full = os.path.join(root, *d.split("/"))
         os.makedirs(full, exist_ok=True)
@@ -176,21 +372,31 @@ def build(root, force=False):
         write_if_absent(os.path.join(root, *rel.split("/")), content, force)
     write_if_absent(os.path.join(root, "00-配置", "AGENTS.md"), AGENTS_TEMPLATE, force)
     write_if_absent(os.path.join(root, "00-配置", "写作风格规范.md"), STYLE_TEMPLATE, force)
-    print("-" * 60)
-    print("  完成。下一步：按 P1 采集表填身份/内容档案，再跑 P2 定制骨架。")
+    print("-" * 64)
+    print("  v1.0.3 预置示例内容（合理默认，均带【示例·请覆盖】标记）：")
+    write_if_absent(os.path.join(root, "00-配置", "身份档案.md"), dated(IDENTITY_SAMPLE), force)
+    write_if_absent(os.path.join(root, "00-配置", "公众号档案.md"), dated(PUBLIC_SAMPLE), force)
+    write_if_absent(os.path.join(root, "01_raw", "_inbox", "示例-原始素材.md"), SAMPLE_SOURCE, force)
+    write_if_absent(os.path.join(root, "02_wiki", "个人库", "03-学习", "示例-知识库活着的判据.md"), SAMPLE_CARD, force)
+    write_if_absent(os.path.join(root, "03_output", "首篇草稿骨架.md"), FIRST_DRAFT_SKELETON, force)
+    write_if_absent(os.path.join(root, "README-开始使用.md"), ONBOARD, force)
+    print("-" * 64)
+    print("  完成。开箱可做：覆盖身份档案「必填 3 项」→ 改首篇草稿骨架 → 跑 P3/P5。")
+    print("  红线：带【示例·请覆盖】的内容不得直接对外发布。")
 
 def main():
     ap = argparse.ArgumentParser(description="小小冰 · 知识库搭建器 一键安装器 v" + VERSION)
     ap.add_argument("root", help="目标知识库根目录")
     ap.add_argument("--detect-only", action="store_true", help="只做依赖检测，不生成目录")
-    ap.add_argument("--force", action="store_true", help="覆盖已存在的模板文件（谨慎：会覆盖用户改动）")
+    ap.add_argument("--force", action="store_true", help="覆盖已存在的文件（谨慎：会覆盖用户改动）")
+    ap.add_argument("--profile", choices=["创作者", "通用"], default="创作者", help="默认画像（v1.0.3）")
     args = ap.parse_args()
     print("小小冰 · 知识库搭建器 / install.py v" + VERSION)
     run_detect()
     if args.detect_only:
         print("（--detect-only：已跳过目录生成）")
         return
-    build(args.root, force=args.force)
+    build(args.root, force=args.force, profile=args.profile)
 
 if __name__ == "__main__":
     main()
