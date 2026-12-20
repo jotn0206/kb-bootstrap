@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-小小冰 · 知识库搭建器 —— 一键安装器 v1.0.4
+小小冰 · 知识库搭建器 —— 一键安装器 v1.0.5
 用途：依赖检测 + 生成「开箱可用的初始库」（目录 + 模板 + 示例内容 + 首篇草稿骨架）。
+v1.0.5 修复：① Obsidian 检测覆盖官方默认路径 Programs/obsidian 并读注册表版本；
+             ② 档案 updated 占位符统一为 __DATE__ 正确替换；③ 预置 02_wiki/index.md 与 log.md。
 纪律（共识 Q5/Q6 + v1.0.3 合理默认 + v1.0.4 依赖离线优先）：
   - 只读检测依赖，不强制安装任何系统级软件；
   - 缺依赖只报告 + 给官方指引，不阻塞 L0 核心链路；
@@ -18,7 +20,7 @@
   python install.py D:/my-wiki
   python install.py D:/my-wiki --profile 创作者
 """
-VERSION = "1.0.4"
+VERSION = "1.0.5"
 
 import os
 import sys
@@ -31,12 +33,67 @@ def check_python():
     """L0：报告运行时，AI 引擎由宿主提供"""
     return True, "Python " + sys.version.split()[0]
 
+def _obsidian_version_win():
+    """v1.0.4-fix：从注册表卸载项只读 Obsidian 版本号（失败返回空串，不装任何东西）"""
+    try:
+        import winreg
+    except ImportError:
+        return ""
+    roots = [
+        (winreg.HKEY_CURRENT_USER, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+    ]
+    for hive, sub in roots:
+        try:
+            key = winreg.OpenKey(hive, sub)
+        except OSError:
+            continue
+        i = 0
+        while True:
+            try:
+                child_name = winreg.EnumKey(key, i)
+            except OSError:
+                break
+            i += 1
+            try:
+                child = winreg.OpenKey(key, child_name)
+                name = str(winreg.QueryValueEx(child, "DisplayName")[0])
+                if "obsidian" in name.lower():
+                    ver = str(winreg.QueryValueEx(child, "DisplayVersion")[0])
+                    winreg.CloseKey(child)
+                    winreg.CloseKey(key)
+                    return ver
+                winreg.CloseKey(child)
+            except OSError:
+                continue
+        winreg.CloseKey(key)
+    return ""
+
+
 def check_obsidian():
-    """L1：按平台检测 Obsidian 安装路径"""
+    """L1：按平台检测 Obsidian 安装路径与版本（v1.0.4-fix：覆盖官方默认安装路径）"""
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA", "")
-        p = os.path.join(base, "Obsidian") if base else ""
-        ok = bool(p and os.path.isdir(p))
+        candidates = [
+            os.path.join(base, "Obsidian") if base else "",
+            os.path.join(base, "Programs", "obsidian") if base else "",
+            os.path.join(base, "Programs", "Obsidian") if base else "",
+            os.path.join(os.environ.get("ProgramFiles", ""), "Obsidian"),
+            os.path.join(os.environ.get("ProgramFiles(x86)", ""), "Obsidian"),
+        ]
+        p = next((c for c in candidates if c and os.path.isdir(c)), "")
+        if not p:
+            return False, "未检测到（将降级为纯 Markdown 目录，无双链预览）"
+        ver = _obsidian_version_win()
+        exe = os.path.join(p, "Obsidian.exe")
+        detail = p + ("  v" + ver if ver else "") + ("  [Obsidian.exe OK]" if os.path.isfile(exe) else "")
+        if ver:
+            import re
+            nums = tuple(int(x) for x in re.findall(r"\d+", ver)[:2])
+            if nums and nums < (1, 5):
+                return False, detail + "  【版本过低，需 ≥1.5】"
+        return True, detail
     elif sys.platform == "darwin":
         p = "/Applications/Obsidian.app"
         ok = os.path.isdir(p)
@@ -169,7 +226,7 @@ title: "身份档案"
 type: config
 status: draft
 sample: true
-updated: AUTO_DATE
+updated: __DATE__
 ---
 
 # 身份档案
@@ -197,14 +254,14 @@ updated: AUTO_DATE
 ## 覆盖范围提示
 - 你只需改「必填 3 项」，其余默认在 P2 会被 AI 当作**待确认假设**处理，不会当成事实写进对外稿。
 - 想整份重填：把本文件删掉，重新说「搭建知识库」并走 P1 问答。
-""".format(mark=SAMPLE_MARK, AUTO_DATE="__DATE__")
+""".format(mark=SAMPLE_MARK)
 
 PUBLIC_SAMPLE = """---
 title: "公众号档案"
 type: config
 status: draft
 sample: true
-updated: AUTO_DATE
+updated: __DATE__
 ---
 
 # 公众号档案
@@ -229,7 +286,7 @@ updated: AUTO_DATE
 
 ## 与个人库的隔离
 个人库随手笔记默认**不进**公众号库；需要对外时须显式标注来源卡并经你确认。
-""".format(mark=SAMPLE_MARK, AUTO_DATE="__DATE__")
+""".format(mark=SAMPLE_MARK)
 
 SAMPLE_SOURCE = """---
 title: "{mark} 示例：一条可编译的原始素材"
@@ -318,6 +375,24 @@ raw: "01_raw/_inbox/示例-原始素材.md"
 删除本文件顶部所有【示例·请覆盖】标记后再对外；未确认的字段一律不写进对外稿。
 """.format(mark=SAMPLE_MARK)
 
+WIKI_INDEX_TEMPLATE = """# 02_wiki 索引
+
+> AI 维护：每编译一张卡片，追加一行 `- [[卡片]] — 一句描述 ｜ Updated: YYYY-MM-DD`。
+
+## 个人库
+（暂无卡片，摄入后自动追加）
+
+## 公众号库
+（暂无卡片，摄入后自动追加）
+"""
+
+LOG_TEMPLATE = """# 操作日志
+
+> 只追加不重写。格式：`YYYY-MM-DD 动作：对象与结果`。
+> 由 /ingest /lint /newpost 等指令追加，记录摄入、体检、发布归档。
+
+"""
+
 ONBOARD = """# 你的知识库已经可用了 —— 从这 3 件事开始
 
 安装器已经帮你建好目录、模板和一份**可以直接改的示例内容**。你不需要先填 17 项表格。
@@ -374,6 +449,9 @@ def build(root, force=False, profile="创作者"):
         print("  [DIR ] " + d)
     for rel, content in README_TEMPLATES.items():
         write_if_absent(os.path.join(root, *rel.split("/")), content, force)
+    # v1.0.4-fix: 预置索引与日志，供 /ingest 更新、/lint 追加（原缺失导致 L4 通关标准无落点）
+    write_if_absent(os.path.join(root, "02_wiki", "index.md"), WIKI_INDEX_TEMPLATE, force)
+    write_if_absent(os.path.join(root, "log.md"), LOG_TEMPLATE, force)
     write_if_absent(os.path.join(root, "00-配置", "AGENTS.md"), AGENTS_TEMPLATE, force)
     write_if_absent(os.path.join(root, "00-配置", "写作风格规范.md"), STYLE_TEMPLATE, force)
     print("-" * 64)

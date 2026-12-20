@@ -13,7 +13,7 @@ examples_en:
 - "Bootstrap my knowledge base"
 - "Set up a personal wiki from scratch"
 - "Generate a knowledge base and publish my first piece"
-version: 1.0.4
+version: 1.0.5
 author: 小小冰知识库
 agent_created: true
 product_name: "小小冰 · 知识库搭建器"
@@ -259,7 +259,7 @@ product_name: "小小冰 · 知识库搭建器"
 
 **无图像识别能力时**：图片 QA 以「HTML 源文字 = 图上文字」+ 用户人眼终审为准。
 
-## 配套文件（v1.0.4 已随包分发）
+## 配套文件（v1.0.5 已随包分发）
 
 > 以下文件已随技能一起分发，**无需另行获取**。P2 阶段 AI 仍会按用户身份填充/改写模板内容，但文件本身随包在位。
 
@@ -268,7 +268,7 @@ product_name: "小小冰 · 知识库搭建器"
 - `11-验收测试清单.md` —— P3/P5 依据，含测试用例与验收标准
 - `12-依赖资源包.md` —— **依赖取源清单**：号主自托管的网盘链接（Obsidian 安装包 / 剪藏 crx / 技能 zip）+ 官方兜底渠道 + 更新日志；装依赖时先读此表
 - `setup/install.py` —— 一键安装器：依赖检测 + **可用初始库生成**（含示例素材与首篇草稿骨架）；重复运行 SKIP 不覆盖，缺依赖只报告不强制装
-- `CHANGELOG.md` —— 版本演进记录（当前 v1.0.4）
+- `CHANGELOG.md` —— 版本演进记录（当前 v1.0.5）
 - `README.md` —— 面向用户的启动指南
 
 ## 与日常运营技能的分工
