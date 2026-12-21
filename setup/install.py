@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-小小冰 · 知识库搭建器 —— 一键安装器 v1.0.7
+小小冰 · 知识库搭建器 —— 一键安装器 v1.0.8
 用途：依赖检测 + 生成「开箱可用的初始库」（目录 + 模板 + 示例内容 + 首篇草稿骨架）。
 v1.0.7 新增：卡片模板随新库生成到 00-配置/卡片模板.md（含「原文摘要」字段）；示例卡补 source_summary。
 v1.0.5 修复：① Obsidian 检测覆盖官方默认路径 Programs/obsidian 并读注册表版本；
@@ -21,7 +21,7 @@ v1.0.5 修复：① Obsidian 检测覆盖官方默认路径 Programs/obsidian �
   python install.py D:/my-wiki
   python install.py D:/my-wiki --profile 创作者
 """
-VERSION = "1.0.7"
+VERSION = "1.0.8"
 
 import os
 import sys

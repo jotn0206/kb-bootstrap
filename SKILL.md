@@ -13,7 +13,7 @@ examples_en:
 - "Bootstrap my knowledge base"
 - "Set up a personal wiki from scratch"
 - "Generate a knowledge base and publish my first piece"
-version: 1.0.7
+version: 1.0.8
 author: 小小冰知识库
 agent_created: true
 product_name: "小小冰 · 知识库搭建器"
@@ -260,7 +260,7 @@ product_name: "小小冰 · 知识库搭建器"
 
 **无图像识别能力时**：图片 QA 以「HTML 源文字 = 图上文字」+ 用户人眼终审为准。
 
-## 辅助安装（v1.0.6 · 用户零命令行，AI 代执行）
+## 辅助安装（v1.0.8 · 用户零命令行，AI 代执行）
 
 > **动因**：创作者多为非技术用户，看到 `python xxx.py` 会被吓退。本技能承诺"在 WorkBuddy 说一句话即可安装"，故 AI 必须亲自执行安装动作，**不得把命令原样丢给用户**。
 
@@ -278,6 +278,7 @@ product_name: "小小冰 · 知识库搭建器"
 2. **执行安装**：优先跑随包 `install_skills.py`（在 zip 所在目录执行 `python install_skills.py`）；无 Python 环境则用解压工具逐个解压到 `~/.workbuddy/skills/<技能名>/`。
 3. **校验**：逐个确认 `~/.workbuddy/skills/<技能名>/SKILL.md` 存在；已装项默认 SKIP、不覆盖用户改动。
 4. **汇报**：列出"装了哪几个 / 跳过哪几个 / 缺哪个"，提示重启 WorkBuddy 生效。
+   - 资源包共 8 个技能 zip：`huashu-design`、`ian-xiaohei-illustrations`、`DM-gzh-cover`、`humanizer-zh`、`wechat-publish-template`、`baoyu-post-to-wechat`、`hv-analysis`、`chinese-official-writing`——与 `13-完整使用指南.md` 第 3/5/7/8 节对应。`install_skills.py` v1.1 已覆盖全部 8 个。
 5. **纪律**：只解压本地 zip，不联网、不连 GitHub；系统级软件（Obsidian）仍需用户自行安装，不代装。
 
 ### 代建骨架
@@ -288,7 +289,7 @@ product_name: "小小冰 · 知识库搭建器"
 
 > 两类动作都属"建目录/写文件/装技能级依赖"，按铁律第 2 条**自动执行、无需逐步请示**；只有涉及系统级软件或对外发布才停下确认。
 
-## 配套文件（v1.0.7 已随包分发）
+## 配套文件（v1.0.8 已随包分发）
 
 > 以下文件已随技能一起分发，**无需另行获取**。P2 阶段 AI 仍会按用户身份填充/改写模板内容，但文件本身随包在位。
 
@@ -300,7 +301,7 @@ product_name: "小小冰 · 知识库搭建器"
 - `14-封面图配置.md` —— **封面图参数基线**：尺寸/排版/提示词骨架/样板清单，供 `DM-gzh-cover` 调用；随包附 `封面样板-EP46.png` 作视觉参考
 - `templates-card-template.md` —— **卡片模板**（含 `source_summary` 原文摘要字段）；安装器生成到新库 `00-配置/卡片模板.md`
 - `setup/install.py` —— 一键安装器：依赖检测 + **可用初始库生成**（含示例素材、卡片模板与首篇草稿骨架）；重复运行 SKIP 不覆盖，缺依赖只报告不强制装
-- `CHANGELOG.md` —— 版本演进记录（当前 v1.0.7）
+- `CHANGELOG.md` —— 版本演进记录（当前 v1.0.8）
 - `README.md` —— 面向用户的启动指南
 
 ## 与日常运营技能的分工
