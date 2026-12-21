@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-小小冰 · 知识库搭建器 —— 一键安装器 v1.0.8
+小小冰 · 知识库搭建器 —— 一键安装器 v1.0.9
 用途：依赖检测 + 生成「开箱可用的初始库」（目录 + 模板 + 示例内容 + 首篇草稿骨架）。
+v1.0.9 新增：wiki 分类按领域方向生成「种子栏目」（≤4 个，宽分类）+ 分类生长规则文件；
+             修 --profile 假参数（真正影响种子栏目）；目录只担"取用场景"一个维度，主题/状态/时间交给 tags。
 v1.0.7 新增：卡片模板随新库生成到 00-配置/卡片模板.md（含「原文摘要」字段）；示例卡补 source_summary。
 v1.0.5 修复：① Obsidian 检测覆盖官方默认路径 Programs/obsidian 并读注册表版本；
              ② 档案 updated 占位符统一为 __DATE__ 正确替换；③ 预置 02_wiki/index.md 与 log.md。
@@ -15,13 +17,14 @@ v1.0.5 修复：① Obsidian 检测覆盖官方默认路径 Programs/obsidian �
   - v1.0.3「合理默认」：预置示例内容均带【示例·请覆盖】标记，
     且明确标注「不得直接对外发布」，用户填 3 项即可覆盖，事后确认。
 用法：
-  python install.py <目标根目录> [--force] [--profile 创作者|通用]
+  python install.py <目标根目录> [--force] [--profile 创作者|通用] [--domain 领域方向]
   python install.py <目标根目录> --detect-only
 示例：
   python install.py D:/my-wiki
-  python install.py D:/my-wiki --profile 创作者
+  python install.py D:/my-wiki --domain "本地房产中介"
+  python install.py D:/my-wiki --profile 通用 --domain "职场管理"
 """
-VERSION = "1.0.8"
+VERSION = "1.0.9"
 
 import os
 import sys
@@ -156,25 +159,72 @@ def run_detect():
 
 # ---------- 目录与模板生成 ----------
 
-DIRS = [
-    "00-配置",
-    "01_raw/_inbox",
-    "02_wiki/个人库/01-工作",
-    "02_wiki/个人库/02-生活",
-    "02_wiki/个人库/03-学习",
-    "02_wiki/公众号库/01-选题池",
-    "02_wiki/公众号库/02-素材卡片",
-    "02_wiki/公众号库/03-金句库",
-    "02_wiki/公众号库/04-标题库",
-    "02_wiki/公众号库/05-已发布",
-    "03_output",
-]
+# ---------- v1.0.9：领域定制种子栏目 ----------
+# 原则：目录只承担「取用场景」一个维度；主题/状态/时间交给 tags 与 frontmatter。
+# 四类取用场景固定（正在做 / 长期参考 / 案例素材 / 归档回顾），仅名称按领域定制。
+# 每类 ≤4 个栏目，宽分类起步；窄分类由使用者在生长中再拆（见 分类维护规则.md）。
+DOMAIN_PRESETS = {
+    "房产": {
+        "label": "本地房产 / 中介",
+        "personal": ["01-正在跟进", "02-政策与流程参考", "03-盘与案例素材", "04-已成交归档"],
+    },
+    "知识": {
+        "label": "知识库 / AI 工作流",
+        "personal": ["01-正在写", "02-方法与概念", "03-案例与素材", "04-复盘归档"],
+    },
+    "职场": {
+        "label": "职场 / 管理",
+        "personal": ["01-当前项目", "02-方法与制度", "03-人物与案例", "04-复盘归档"],
+    },
+    "教育": {
+        "label": "教育 / 育儿",
+        "personal": ["01-正在准备", "02-知识点与方法", "03-学生与案例", "04-复盘归档"],
+    },
+    "投资": {
+        "label": "投资 / 理财",
+        "personal": ["01-正在跟踪", "02-策略与规则", "03-标的与数据", "04-复盘归档"],
+    },
+    "健康": {
+        "label": "健康 / 健身",
+        "personal": ["01-当前计划", "02-知识与误区", "03-案例与数据", "04-复盘归档"],
+    },
+}
+DEFAULT_PRESET = {
+    "label": "通用创作者",
+    "personal": ["01-正在做", "02-长期参考", "03-案例与素材", "04-归档回顾"],
+}
+
+# 示例卡落位：第 2 个栏目（长期参考/方法与概念类）
+SAMPLE_CARD_SLOT = 1
+
+def resolve_domain(domain_text, profile="创作者"):
+    """按领域方向文本匹配预设，返回 (label, personal列表)。未命中用通用兜底。"""
+    text = (domain_text or "").strip()
+    for key, preset in DOMAIN_PRESETS.items():
+        if key in text:
+            return preset["label"], list(preset["personal"])
+    return DEFAULT_PRESET["label"], list(DEFAULT_PRESET["personal"])
+
+def build_dirs(personal, profile):
+    """按领域种子栏目 + 画像生成目录清单。profile=通用 时不建公众号库。"""
+    dirs = ["00-配置", "01_raw/_inbox"]
+    dirs += ["02_wiki/个人库/" + d for d in personal]
+    if profile == "创作者":
+        dirs += [
+            "02_wiki/公众号库/01-选题池",
+            "02_wiki/公众号库/02-素材卡片",
+            "02_wiki/公众号库/03-金句库",
+            "02_wiki/公众号库/04-标题库",
+            "02_wiki/公众号库/05-已发布",
+        ]
+    dirs.append("03_output")
+    return dirs
 
 README_TEMPLATES = {
     "00-配置/README.md": "# 00-配置\n\n规则层：AGENTS.md、身份档案、公众号档案、写作风格规范、log.md。\n\n**放置**：只放规则与档案，不放素材与成稿。\n**命名**：`身份档案.md` / `公众号档案.md` / `写作风格规范.md` / `AGENTS.md` / `log.md`。\n",
     "01_raw/README.md": "# 01_raw（只读层）\n\n原始素材层。**AI 不许改写原件**：只读取、不修改、不重命名。\n\n**放置**：网页剪藏、PDF、书籍原文、客户/案例原始材料。\n**不放**：AI 提炼后的卡片（去 02_wiki）。\n",
     "01_raw/_inbox/README.md": "# _inbox\n\nWeb Clipper 剪藏落地点，或手动放入待摄入素材。\n摄入后由 /ingest 编译成卡，原件保留在此或归档，不删除。\n",
-    "02_wiki/README.md": "# 02_wiki（知识层）\n\nAI 维护的结构化卡片层。分**个人库**与**公众号库**，双库隔离，互通规则写在 00-配置/AGENTS.md。\n\n**放置**：概念卡、实体卡、素材卡、选题卡、金句卡。\n**命名**：一事一卡，含来源字段。\n",
+    "02_wiki/README.md": "# 02_wiki（知识层）\n\nAI 维护的结构化卡片层。分**个人库**与**公众号库**，双库隔离，互通规则写在 00-配置/AGENTS.md。\n\n**放置**：概念卡、实体卡、素材卡、选题卡、金句卡。\n**命名**：一事一卡，含来源字段。\n\n## 关于分类（重要）\n\n personal 库下的栏目是**按你的领域方向生成的种子分类**，不是标准答案，也不必一次到位。\n- 目录**只承担一个维度**：取用场景（当前在做 / 长期参考 / 案例素材 / 归档回顾）。\n- 主题、状态、时间一律交给卡片的 `tags` 和 frontmatter，**不要再按主题建子目录**。\n- 栏目该拆该并，见 `00-配置/分类维护规则.md`（三条触发规则）；要改直接对 AI 说「帮我重新分类」。\n",
     "03_output/README.md": "# 03_output（成品层）\n\n成品层：文章 / 方案 / PPT / 公众号 / 图片。\n\n**放置**：成稿与发布归档（含 publish.json）。\n**首篇投递**：本地发布包放本目录 `YYYY-MM-DD-标题/`，含成稿 + 配图 + publish.json。\n",
 }
 
@@ -347,7 +397,7 @@ status: draft
 sample: true
 lead: "拿到知识库后，第一件事不是继续分类，而是把一份素材真正编译成一张能用的卡。"
 tags: [教程, 首篇, 示例]
-sources: ["02_wiki/个人库/03-学习/示例-知识库活着的判据.md"]
+sources: ["02_wiki/个人库/__SAMPLE_SLOT__/示例-知识库活着的判据.md"]
 raw: "01_raw/_inbox/示例-原始素材.md"
 ---
 
@@ -395,11 +445,49 @@ LOG_TEMPLATE = """# 操作日志
 
 """
 
+# v1.0.9：分类生长规则——解决「一次分不到位」的认知问题
+CLASSIFICATION_RULES_TEMPLATE = """# 分类维护规则（种子分类如何生长）
+
+> 本文件回答一个问题：**分类不是一次设计出来的，是用出来的。**
+> 初始栏目是种子，先用起来；下面三条规则告诉你什么时候该动它。
+
+## 一条主线原则
+
+目录只承担**一个维度**——取用场景（我什么时候会回来找它）：
+- `01-正在做/跟进/写` —— 当前活跃、高频取用
+- `02-长期参考` —— 反复查的方法、概念、规则、政策
+- `03-案例与素材` —— 可引用的事实、数据、人物、盘/标的
+- `04-归档回顾` —— 已完结、低频但仍要留
+
+主题、状态、时间**不要建成目录**，一律写进卡片的 `tags` 和 frontmatter（`status` / `date`）。
+一张卡同时属于多个主题很正常——目录只有一个维度，tags 可以多维。
+
+## 三条生长规则（什么时候改分类）
+
+| 信号 | 动作 | 说明 |
+|---|---|---|
+| 单个栏目 **> 20 张卡** | 拆 | 按取用场景再切一层，或把低频卡移到 `04-归档回顾` |
+| 找一张卡要翻 **2 个以上栏目** | 并 / 改 tag | 说明边界不清，合并栏目，用 tags 区分主题 |
+| 某栏目 **连续 2 周没放东西** | 归档 | 移入归档栏目或删除空目录，别留空壳 |
+
+## 怎么改（不用自己动手）
+
+直接对 AI 说：`帮我重新分类，把 XX 栏目拆成 / 合并到 YY`。
+AI 会扫描现有卡片 → 提迁移方案给你确认 → 迁移文件 → 批量改 `category` 字段 →
+修 `[[wiki链接]]` → 更新 index → 追加 log。**迁移属高风险动作，须你点头才执行。**
+
+## 红线
+
+- 不为"分得整齐"新建空目录（身份里没有的领域不建）。
+- 不按主题建子目录（主题用 tags）。
+- 改分类不丢卡片：迁移前先备份、迁移后核对卡片数与链接。
+"""
+
 # v1.0.7：卡片模板随新库生成（含「原文摘要」字段），原件同目录 templates-card-template.md
 CARD_TEMPLATE = """---
 title: {{卡片标题}}
 type: concept | entity | howto | view | workflow
-category: {{所属栏目}}
+category: {{所属栏目（取用场景维度，如 02-长期参考）；主题/状态/时间写进 tags 与 frontmatter，勿按主题建子目录}}
 lead: {{一句话结论/行动点 —— 读者扫第一行即得答案}}
 tags: ["规范术语", "读者口语词1", "读者口语词2"]
 aliases: ["口语叫法", "缩写"]
@@ -448,7 +536,7 @@ ONBOARD = """# 你的知识库已经可用了 —— 从这 3 件事开始
 
 ## 想先试试效果？
 
-- 示例素材在 `01_raw/_inbox/示例-原始素材.md`，示例卡片在 `02_wiki/个人库/03-学习/示例-知识库活着的判据.md`。
+- 示例素材在 `01_raw/_inbox/示例-原始素材.md`，示例卡片在 `02_wiki/个人库/__SAMPLE_SLOT__/示例-知识库活着的判据.md`。
 - 直接对 AI 说：`把示例素材编译成一张卡` —— 这就是 P3 的 `/ingest` 测试。
 - 说 `检查一下知识库` —— 这是 `/lint` 体检（AI 会先人为埋 3 个问题来验证）。
 
@@ -475,18 +563,22 @@ def write_if_absent(path, content, force=False):
         f.write(content)
     print("  [NEW ] " + os.path.relpath(path, ROOT))
 
-def build(root, force=False, profile="创作者"):
+def build(root, force=False, profile="创作者", domain=""):
     global ROOT
     ROOT = root
     import datetime
     today = datetime.date.today().isoformat()
     def dated(s):
         return s.replace("__DATE__", today)
+    label, personal = resolve_domain(domain, profile)
+    dirs = build_dirs(personal, profile)
     os.makedirs(root, exist_ok=True)
     print("=" * 64)
     print("  生成可用初始库：" + root + "  (profile=" + profile + ")")
+    print("  领域方向：" + (domain or "未指定") + " → 种子分类：" + label)
+    print("  个人库栏目（种子·可改）：" + " / ".join(personal))
     print("=" * 64)
-    for d in DIRS:
+    for d in dirs:
         full = os.path.join(root, *d.split("/"))
         os.makedirs(full, exist_ok=True)
         print("  [DIR ] " + d)
@@ -499,15 +591,20 @@ def build(root, force=False, profile="创作者"):
     write_if_absent(os.path.join(root, "00-配置", "写作风格规范.md"), STYLE_TEMPLATE, force)
     # v1.0.7：卡片模板随新库生成（含原文摘要字段），供 /ingest 编译新卡时套用
     write_if_absent(os.path.join(root, "00-配置", "卡片模板.md"), CARD_TEMPLATE, force)
+    # v1.0.9：分类生长规则随新库生成，解决「分类一次分不到位」
+    write_if_absent(os.path.join(root, "00-配置", "分类维护规则.md"), CLASSIFICATION_RULES_TEMPLATE, force)
     print("-" * 64)
     print("  v1.0.3 预置示例内容（合理默认，均带【示例·请覆盖】标记）：")
     write_if_absent(os.path.join(root, "00-配置", "身份档案.md"), dated(IDENTITY_SAMPLE), force)
     write_if_absent(os.path.join(root, "00-配置", "公众号档案.md"), dated(PUBLIC_SAMPLE), force)
     write_if_absent(os.path.join(root, "01_raw", "_inbox", "示例-原始素材.md"), SAMPLE_SOURCE, force)
-    write_if_absent(os.path.join(root, "02_wiki", "个人库", "03-学习", "示例-知识库活着的判据.md"), SAMPLE_CARD, force)
-    write_if_absent(os.path.join(root, "03_output", "首篇草稿骨架.md"), FIRST_DRAFT_SKELETON, force)
-    write_if_absent(os.path.join(root, "README-开始使用.md"), ONBOARD, force)
+    sample_slot = personal[SAMPLE_CARD_SLOT] if SAMPLE_CARD_SLOT < len(personal) else personal[0]
+    write_if_absent(os.path.join(root, "02_wiki", "个人库", sample_slot, "示例-知识库活着的判据.md"), SAMPLE_CARD, force)
+    write_if_absent(os.path.join(root, "03_output", "首篇草稿骨架.md"), FIRST_DRAFT_SKELETON.replace("__SAMPLE_SLOT__", sample_slot), force)
+    write_if_absent(os.path.join(root, "README-开始使用.md"), ONBOARD.replace("__SAMPLE_SLOT__", sample_slot), force)
     print("-" * 64)
+    print("  分类提醒：个人库是「种子分类」（按取用场景，非主题），先用起来；")
+    print("            单栏 >20 张 / 找卡翻 2 栏 / 2 周没用 → 按 00-配置/分类维护规则.md 调整。")
     print("  完成。开箱可做：覆盖身份档案「必填 3 项」→ 改首篇草稿骨架 → 跑 P3/P5。")
     print("  红线：带【示例·请覆盖】的内容不得直接对外发布。")
 
@@ -516,14 +613,15 @@ def main():
     ap.add_argument("root", help="目标知识库根目录")
     ap.add_argument("--detect-only", action="store_true", help="只做依赖检测，不生成目录")
     ap.add_argument("--force", action="store_true", help="覆盖已存在的文件（谨慎：会覆盖用户改动）")
-    ap.add_argument("--profile", choices=["创作者", "通用"], default="创作者", help="默认画像（v1.0.3）")
+    ap.add_argument("--profile", choices=["创作者", "通用"], default="创作者", help="默认画像（通用=不建公众号库）")
+    ap.add_argument("--domain", default="", help='领域方向，用于生成种子栏目，如 "本地房产中介" / "职场管理"（v1.0.9）')
     args = ap.parse_args()
     print("小小冰 · 知识库搭建器 / install.py v" + VERSION)
     run_detect()
     if args.detect_only:
         print("（--detect-only：已跳过目录生成）")
         return
-    build(args.root, force=args.force, profile=args.profile)
+    build(args.root, force=args.force, profile=args.profile, domain=args.domain)
 
 if __name__ == "__main__":
     main()
