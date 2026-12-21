@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-小小冰 · 知识库搭建器 —— 一键安装器 v1.0.5
+小小冰 · 知识库搭建器 —— 一键安装器 v1.0.7
 用途：依赖检测 + 生成「开箱可用的初始库」（目录 + 模板 + 示例内容 + 首篇草稿骨架）。
+v1.0.7 新增：卡片模板随新库生成到 00-配置/卡片模板.md（含「原文摘要」字段）；示例卡补 source_summary。
 v1.0.5 修复：① Obsidian 检测覆盖官方默认路径 Programs/obsidian 并读注册表版本；
              ② 档案 updated 占位符统一为 __DATE__ 正确替换；③ 预置 02_wiki/index.md 与 log.md。
 纪律（共识 Q5/Q6 + v1.0.3 合理默认 + v1.0.4 依赖离线优先）：
@@ -20,7 +21,7 @@ v1.0.5 修复：① Obsidian 检测覆盖官方默认路径 Programs/obsidian �
   python install.py D:/my-wiki
   python install.py D:/my-wiki --profile 创作者
 """
-VERSION = "1.0.5"
+VERSION = "1.0.7"
 
 import os
 import sys
@@ -318,6 +319,7 @@ lead: "知识库的价值不看存了多少，看能不能在写东西时取出�
 tags: [知识库, 示例, 摄入]
 sources: ["01_raw/_inbox/示例-原始素材.md"]
 raw: "01_raw/_inbox/示例-原始素材.md"
+source_summary: "很多人把知识库当文件夹，拼命分类却从不在写东西时回来取用；判断知识库是否活着的依据，是它能否在需要时给出可用素材，而非存了多少。"
 ---
 
 # {mark} 知识库活着的判据
@@ -393,6 +395,47 @@ LOG_TEMPLATE = """# 操作日志
 
 """
 
+# v1.0.7：卡片模板随新库生成（含「原文摘要」字段），原件同目录 templates-card-template.md
+CARD_TEMPLATE = """---
+title: {{卡片标题}}
+type: concept | entity | howto | view | workflow
+category: {{所属栏目}}
+lead: {{一句话结论/行动点 —— 读者扫第一行即得答案}}
+tags: ["规范术语", "读者口语词1", "读者口语词2"]
+aliases: ["口语叫法", "缩写"]
+sources: ["出处/作者, YYYY-MM-DD"]
+raw: ["raw/原始素材/xxx.md"]
+source_summary: "{{原文摘要：对 raw 原始素材的客观浓缩，2-4 句，保留关键事实/数据/原话；不写卡片自己的判断，不替代 raw 原件}}"
+date: {{YYYY-MM-DD}}
+last_verified: {{YYYY-MM-DD}}
+verified: true | false
+status: active | draft | archived
+related: ["卡片A", "卡片B"]
+---
+
+# {{标题}}
+
+> {{一句话来源 / 归属栏目}}
+
+**结论先行**：{{最该被记住的一句，不写"本文主要介绍…"式开场白}}
+
+## 正文
+{{要点。多步任务编号，每步一个动作}}
+
+## 原文摘要
+> {{将 frontmatter 的 source_summary 原样展示于此：原文说了什么，不夹带卡片判断。无对应原文时删整节。}}
+
+## 常见误区 / 风险点
+- ⚠️ {{数据口径未核 / 已过时}} → 写稿前核验
+- ❌ {{硬性红线}}
+
+## 关联（≤5）
+- [[卡片A]] — {{一句关系}}
+
+---
+<!-- 原文摘要字段规范：位置=frontmatter 紧随 raw；展示=正文引用块只说原文说了什么；导出=/newpost 取料进素材来源清单，对外稿只引事实、不整段照搬，raw 原件仍是唯一证据链。-->
+"""
+
 ONBOARD = """# 你的知识库已经可用了 —— 从这 3 件事开始
 
 安装器已经帮你建好目录、模板和一份**可以直接改的示例内容**。你不需要先填 17 项表格。
@@ -454,6 +497,8 @@ def build(root, force=False, profile="创作者"):
     write_if_absent(os.path.join(root, "log.md"), LOG_TEMPLATE, force)
     write_if_absent(os.path.join(root, "00-配置", "AGENTS.md"), AGENTS_TEMPLATE, force)
     write_if_absent(os.path.join(root, "00-配置", "写作风格规范.md"), STYLE_TEMPLATE, force)
+    # v1.0.7：卡片模板随新库生成（含原文摘要字段），供 /ingest 编译新卡时套用
+    write_if_absent(os.path.join(root, "00-配置", "卡片模板.md"), CARD_TEMPLATE, force)
     print("-" * 64)
     print("  v1.0.3 预置示例内容（合理默认，均带【示例·请覆盖】标记）：")
     write_if_absent(os.path.join(root, "00-配置", "身份档案.md"), dated(IDENTITY_SAMPLE), force)
